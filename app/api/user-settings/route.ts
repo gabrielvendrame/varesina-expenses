@@ -1,24 +1,24 @@
-import { currentUser } from '@clerk/nextjs/server';
+import { auth } from '@clerk/nextjs/server';
 import { redirect } from 'next/navigation';
 import { prisma } from '@/lib/prisma';
 import { revalidatePath } from 'next/cache';
 
 export async function GET(){
-    const user = await currentUser()
-    if(!user){
+    const { userId } = await auth()
+    if (!userId){
         redirect('/sign-in')
     }
 
     let userSettings = await prisma.userSettings.findUnique({
         where: {
-            userId: user.id
+            userId
         }
     })
 
     if(!userSettings){
         userSettings = await prisma.userSettings.create({
             data: {
-                userId: user.id,
+                userId,
                 currency: 'EUR'
             }
         });

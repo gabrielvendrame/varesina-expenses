@@ -3,7 +3,7 @@
 import { CreateCategorySchema, CreateCategorySchemaType } from '@/schema/categories';
 import { redirect } from 'next/navigation';
 import { prisma } from '@/lib/prisma';
-import { currentUser } from '@clerk/nextjs/server';
+import { auth } from '@clerk/nextjs/server';
 
 export async function CreateCategory(form: CreateCategorySchemaType) {
     const parsedBody = CreateCategorySchema.safeParse(form)
@@ -11,8 +11,8 @@ export async function CreateCategory(form: CreateCategorySchemaType) {
     if (!parsedBody.success) {
         throw new Error("bad request")
     }
-    const user = await currentUser();
-    if(!user){
+    const { userId } = await auth();
+    if (!userId){
       redirect('/sign-in')
     }
 
@@ -20,7 +20,7 @@ export async function CreateCategory(form: CreateCategorySchemaType) {
 
     return prisma.category.create({
         data: {
-          userId: user.id,
+          userId,
           name,
           icon
         }

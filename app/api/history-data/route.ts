@@ -1,4 +1,4 @@
-import { currentUser } from '@clerk/nextjs/server';
+import { auth } from '@clerk/nextjs/server';
 import { redirect } from 'next/navigation';
 import { prisma } from '@/lib/prisma';
 import { z } from 'zod';
@@ -12,8 +12,8 @@ const getHistoryDataSchema = z.object({
 })
 
 export async function GET(request: Request) {
-    const user = await currentUser()
-    if (!user) {
+    const { userId } = await auth()
+    if (!userId) {
         redirect('/sign-in')
     }
     const {searchParams} = new URL(request.url)
@@ -27,7 +27,7 @@ export async function GET(request: Request) {
         return Response.json(queryParams.error.message, {status: 400})
     }
 
-    const data = await getHistoryData(user.id, queryParams.data.timeframe, {
+    const data = await getHistoryData(userId, queryParams.data.timeframe, {
         month: queryParams.data.month,
         year: queryParams.data.year,
     })

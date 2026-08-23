@@ -1,11 +1,11 @@
-import { currentUser } from '@clerk/nextjs/server';
+import { auth } from '@clerk/nextjs/server';
 import { redirect } from 'next/navigation';
 import { prisma } from '@/lib/prisma';
 import { OverviewQuerySchema } from '@/schema/overview';
 
 export async function GET(request: Request) {
-    const user = await currentUser()
-    if (!user) {
+    const { userId } = await auth()
+    if (!userId) {
         redirect('/sign-in')
     }
     const {searchParams} = new URL(request.url)
@@ -18,7 +18,7 @@ export async function GET(request: Request) {
     }
 
     const stats = await getBalanceStats(
-        user.id,
+        userId,
         queryParams.data.from,
         queryParams.data.to
     )

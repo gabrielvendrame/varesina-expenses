@@ -1,4 +1,4 @@
-import { currentUser } from '@clerk/nextjs/server'
+import { auth } from '@clerk/nextjs/server'
 import { redirect } from 'next/navigation'
 import { prisma } from '@/lib/prisma'
 
@@ -12,9 +12,9 @@ async function getPeriodicTransactions(userId: string) {
 export type GetPeriodicTransactionsResponseType = Awaited<ReturnType<typeof getPeriodicTransactions>>
 
 export async function GET() {
-    const user = await currentUser()
-    if (!user) redirect('/sign-in')
+    const { userId } = await auth()
+    if (!userId) redirect('/sign-in')
 
-    const data = await getPeriodicTransactions(user.id)
+    const data = await getPeriodicTransactions(userId)
     return Response.json(data)
 }

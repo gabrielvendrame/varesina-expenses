@@ -1,5 +1,5 @@
 import React from 'react'
-import { currentUser } from '@clerk/nextjs/server';
+import { auth, currentUser } from '@clerk/nextjs/server';
 import { redirect } from 'next/navigation';
 import { Separator } from '@/components/ui/separator';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -9,15 +9,17 @@ import Logo from '@/components/Logo';
 import { CurrencyComboBox } from '@/components/CurrencyComboBox';
 
 async function Page() {
-    const user = await currentUser()
-    if (!user) {
+    const {userId} = await auth()
+    if (!userId) {
         redirect('/sign-in')
     }
+    // currentUser() serve solo per il nome nel saluto
+    const user = await currentUser()
     return (
         <div className="container flex max-w-2xl flex-col items-center justify-between gap-4">
             <div>
                 <h1 className="text-center text-3xl">
-                    Benvenuto {user.firstName}
+                    Benvenuto {user?.firstName}
                 </h1>
                 <h2 className="mt-4 text-center text-base text-muted-foreground">Seleziona una valuta</h2>
                 <h3 className="mt-2 text-center text-sm text-muted-foreground"> Puoi cambiare queste impostazioni quando

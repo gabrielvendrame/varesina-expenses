@@ -1,14 +1,14 @@
-import { currentUser } from '@clerk/nextjs/server';
+import { auth } from '@clerk/nextjs/server';
 import { redirect } from 'next/navigation';
 import { prisma } from '@/lib/prisma';
 
 export async function GET(request: Request) {
-    const user = await currentUser()
-    if (!user) {
+    const { userId } = await auth()
+    if (!userId) {
         redirect('/sign-in')
     }
 
-    const periods = await getHistoryPeriods(user.id)
+    const periods = await getHistoryPeriods(userId)
 
     return Response.json(periods)
 }

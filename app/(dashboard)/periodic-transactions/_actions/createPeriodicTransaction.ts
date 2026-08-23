@@ -1,7 +1,7 @@
 "use server"
 
 import { CreatePeriodicTransactionSchema, CreatePeriodicTransactionSchemaType } from '@/schema/periodicTransaction'
-import { currentUser } from '@clerk/nextjs/server'
+import { auth } from '@clerk/nextjs/server'
 import { redirect } from 'next/navigation'
 import { prisma } from '@/lib/prisma'
 import { calculateFirstNextRunAt, StartOfUTCDayInAppTimeZone } from '@/lib/helpers'
@@ -10,13 +10,13 @@ export async function CreatePeriodicTransaction(form: CreatePeriodicTransactionS
     const parsed = CreatePeriodicTransactionSchema.safeParse(form)
     if (!parsed.success) throw new Error(parsed.error.message)
 
-    const user = await currentUser()
-    if (!user) redirect('/sign-in')
+    const { userId } = await auth()
+    if (!userId) redirect('/sign-in')
 
     const { amount, description, category, type, intervalValue, intervalUnit, weekDay, startDate } = parsed.data
 
     const categoryRow = await prisma.category.findFirst({
-        where: { userId: user.id, name: category }
+        where: { userId, name: category }
     })
     if (!categoryRow) throw new Error('Categoria non trovata')
 
@@ -27,7 +27,7 @@ export async function CreatePeriodicTransaction(form: CreatePeriodicTransactionS
 
     await prisma.periodicTransaction.create({
         data: {
-            userId: user.id,
+            userId,
             amount,
             description: description || '',
             category: categoryRow.name,

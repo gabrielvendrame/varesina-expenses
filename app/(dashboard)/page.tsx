@@ -1,5 +1,5 @@
 import React from 'react'
-import { currentUser } from '@clerk/nextjs/server';
+import { auth, currentUser } from '@clerk/nextjs/server';
 import { redirect } from 'next/navigation';
 import { prisma } from '@/lib/prisma';
 import CreateTransactionForm from '@/app/(dashboard)/_components/CreateTransactionForm';
@@ -9,15 +9,20 @@ import TransactionsCard from '@/app/(dashboard)/_components/TransactionsCard';
 
 
 async function Page() {
-    const user = await currentUser()
-    if (!user) {
+    // auth() legge il token di sessione senza chiamate di rete, quindi lo userId
+    // è disponibile subito: la query Prisma e la fetch dell'utente Clerk (che
+    // serve solo per il nome nel saluto) possono partire in parallelo invece che
+    // in serie.
+    const {userId} = await auth()
+    if (!userId) {
         redirect('/sign-in')
     }
-    const userSettings = await prisma.userSettings.findUnique({
-        where: {
-            userId: user.id
-        }
-    });
+
+    const [user, userSettings] = await Promise.all([
+        currentUser(),
+        prisma.userSettings.findUnique({where: {userId}}),
+    ])
+
     if (!userSettings) {
         redirect('/wizard')
     }
@@ -28,7 +33,7 @@ async function Page() {
             <div className="border-b bg-card flex justify-center">
                 <div className="container flex flex-wrap items-center justify-between gap-6 py-0 pb-5 md:py-8 px-2 mb-4">
                     <p className="text-2xl md:text-3xl font-bold md:block hidden">
-                        Ciao, {user.firstName}!
+                        Ciao, {user?.firstName}!
                     </p>
                     <CreateTransactionForm></CreateTransactionForm>
                 </div>

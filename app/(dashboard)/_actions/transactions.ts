@@ -1,7 +1,7 @@
 "use server"
 
 import { CreateTransactionSchema, CreateTransactionSchemaType } from '@/schema/transacton';
-import { currentUser } from '@clerk/nextjs/server';
+import { auth } from '@clerk/nextjs/server';
 import { redirect } from 'next/navigation';
 import { prisma } from '@/lib/prisma';
 import { historyDeltaOperations } from '@/lib/history';
@@ -13,15 +13,15 @@ export async function CreateTransaction(form: CreateTransactionSchemaType) {
         throw new Error(parsedBody.error.message)
     }
 
-    const user = await currentUser()
-    if (!user) {
+    const { userId } = await auth()
+    if (!userId) {
         redirect('/sign-in')
     }
 
     const {amount, category, date, description, type} = parsedBody.data
     const categoryRow = await prisma.category.findFirst({
         where: {
-            userId: user.id,
+            userId,
             name: category,
         }
     })
@@ -33,7 +33,7 @@ export async function CreateTransaction(form: CreateTransactionSchemaType) {
     await prisma.$transaction([
         prisma.transaction.create({
             data: {
-                userId: user.id,
+                userId,
                 amount,
                 date,
                 description: description || "",
@@ -42,6 +42,6 @@ export async function CreateTransaction(form: CreateTransactionSchemaType) {
                 categoryIcon: categoryRow.icon,
             }
         }),
-        ...historyDeltaOperations({userId: user.id, date, type, amount}),
+        ...historyDeltaOperations({userId, date, type, amount}),
     ])
 }

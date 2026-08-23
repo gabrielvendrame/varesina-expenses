@@ -1,18 +1,18 @@
 "use server"
 
-import { currentUser } from '@clerk/nextjs/server';
+import { auth } from '@clerk/nextjs/server';
 import { redirect } from 'next/navigation';
 import { prisma } from '@/lib/prisma';
 import { historyDeltaOperations } from '@/lib/history';
 
 export async function DeleteTransaction(id: string) {
-    const user = await currentUser();
-    if (!user) {
+    const { userId } = await auth();
+    if (!userId) {
         redirect('/sign-in')
     }
     const transaction = await prisma.transaction.findUnique({
         where: {
-            userId: user.id,
+            userId,
             id
         }
     })
@@ -25,11 +25,11 @@ export async function DeleteTransaction(id: string) {
         prisma.transaction.delete({
             where: {
                 id,
-                userId: user.id
+                userId
             }
         }),
         ...historyDeltaOperations({
-            userId: user.id,
+            userId,
             date: transaction.date,
             type: transaction.type,
             amount: -transaction.amount,

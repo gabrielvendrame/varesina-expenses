@@ -1,6 +1,6 @@
 "use server"
 
-import { currentUser } from '@clerk/nextjs/server';
+import { auth } from '@clerk/nextjs/server';
 import { redirect } from 'next/navigation';
 import { prisma } from '@/lib/prisma';
 import { UpdateTransactionSchema, UpdateTransactionSchemaType } from '@/schema/transacton';
@@ -12,14 +12,14 @@ export async function UpdateTransaction(id: string, updateBody: UpdateTransactio
         throw new Error(parsedBody.error.message)
     }
 
-    const user = await currentUser();
-    if (!user) {
+    const { userId } = await auth();
+    if (!userId) {
         redirect('/sign-in')
     }
 
     const transaction = await prisma.transaction.findUnique({
         where: {
-            userId: user.id,
+            userId,
             id
         }
     })
@@ -32,7 +32,7 @@ export async function UpdateTransaction(id: string, updateBody: UpdateTransactio
 
     const categoryRow = await prisma.category.findFirst({
         where: {
-            userId: user.id,
+            userId,
             name: category,
         }
     })
@@ -49,7 +49,7 @@ export async function UpdateTransaction(id: string, updateBody: UpdateTransactio
         prisma.transaction.update({
             where: {
                 id,
-                userId: user.id
+                userId
             },
             data: {
                 amount,
@@ -62,11 +62,11 @@ export async function UpdateTransaction(id: string, updateBody: UpdateTransactio
             }
         }),
         ...historyDeltaOperations({
-            userId: user.id,
+            userId,
             date: transaction.date,
             type: transaction.type,
             amount: -transaction.amount,
         }),
-        ...historyDeltaOperations({userId: user.id, date, type, amount}),
+        ...historyDeltaOperations({userId, date, type, amount}),
     ])
 }
