@@ -233,10 +233,14 @@ const { mutate, isPending } = useMutation({
 
 **Responsive UI:** Desktop uses Popover, mobile uses Drawer. Toggle via `useMediaQuery("(min-width: 768px)")`.
 
-**Date handling:**
-- Always convert to UTC before sending to server/API: `DateToUTCDate(date)`
+**Date handling:** the app reasons in **calendar days anchored to UTC midnight**.
+- `Transaction.date` is always stored as `StartOfUTCDay(pickedDate)` — midnight UTC of the day the user picked. Never store a raw local `Date`: local midnight in Rome is 22:00/23:00 UTC of the *previous* day, which puts the transaction in the wrong history bucket and outside its own month filter.
+- Server-side entry points (Shortcut API, periodic transactions) use `StartOfUTCDayInAppTimeZone(date)` — the Vercel runtime is UTC, so `new Date()` at 00:30 Italian time would otherwise fall on the previous day.
+- Date ranges are serialized with `DateRangeToQueryParams(from, to)`, which emits ISO strings. Never interpolate a `Date` directly into a URL: `toString()` produces `GMT+0200` and `URLSearchParams` decodes the `+` as a space, silently dropping the offset.
+- Ranges always cover whole days: `00:00:00.000Z` → `23:59:59.999Z`.
+- Recurrence math (`calculateNextRunAt`) uses UTC arithmetic, not `date-fns` local helpers, so DST transitions cannot drift a schedule.
 - Parse dates with `date-fns` using `it` locale
-- Months stored as 0-based integers in history tables
+- Months stored as 0-based integers in history tables; `MonthHistory.day` is 1-based (`getUTCDate()`)
 
 **Currency formatting:**
 ```ts
@@ -246,6 +250,14 @@ formatter.format(1234.5) // "€ 1.234,50"
 ```
 
 **History aggregation:** Every transaction CRUD atomically syncs `MonthHistory` and `YearHistory` via `prisma.$transaction([...])`. This keeps charts fast without runtime aggregation.
+
+Always build those writes with `historyDeltaOperations()` from `lib/history.ts` — never hand-roll the upserts. It takes a signed `amount` (negative to reverse) and returns the two Prisma operations to spread into the `$transaction`. An **update** must reverse the old `(date, type, amount)` and apply the new one as two separate deltas, because any of the three can change at once.
+
+Invariant: summing `MonthHistory` / `YearHistory` must equal summing `Transaction`. Verify (and repair) with:
+```bash
+node --env-file=.env scripts/recalculate-history.mjs            # dry-run: reports drift
+node --env-file=.env scripts/recalculate-history.mjs --apply    # backs up, then rebuilds
+```
 
 **Category denormalization:** `Transaction` stores `category` (name) and `categoryIcon` (emoji) directly to avoid joins on the hot read path.
 
@@ -268,7 +280,14 @@ POSTGRES_PRISMA_URL          # pooled connection
 POSTGRES_URL_NON_POOLING     # direct connection (for migrations)
 SHORTCUT_API_TOKEN           # Bearer token for Apple Shortcuts API
 SHORTCUT_USER_ID             # Clerk userId for the Shortcuts endpoint
+CRON_SECRET                  # Vercel cron auth; must be set on Production, no trailing newline
 ```
+
+**Cron:** `vercel.json` schedules `/api/cron/process-periodic-transactions` daily. Vercel sends
+`Authorization: Bearer $CRON_SECRET` only if `CRON_SECRET` exists in the project env, and cron jobs
+run **only against Production deployments**. The route logs `[cron] richiesta rifiutata: <reason>`
+on a 401 — if that line is absent from the Runtime Logs, the 401 came from Deployment Protection
+before the function ran.
 
 ---
 

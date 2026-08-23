@@ -7,7 +7,7 @@ import { useForm } from 'react-hook-form';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { CreateTransaction } from '@/app/(dashboard)/_actions/transactions';
 import { toast } from 'sonner';
-import { DateToUTCDate } from '@/lib/helpers';
+import { StartOfUTCDay } from '@/lib/helpers';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -67,7 +67,7 @@ function CreateTransactionForm() {
 
     const onSubmit = useCallback((values: CreateTransactionSchemaType) => {
         toast.loading("Creazione transazione...", {id: "create-transaction"})
-        mutate({...values, date: DateToUTCDate(values.date)})
+        mutate({...values, date: StartOfUTCDay(values.date)})
     }, [mutate])
     return (
         <Form {...form}>

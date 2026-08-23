@@ -8,6 +8,7 @@ import { toast } from 'sonner'
 import { format } from 'date-fns'
 import { it } from 'date-fns/locale'
 import { CalendarIcon, Loader2, PlusSquare } from 'lucide-react'
+import { StartOfUTCDay } from '@/lib/helpers';
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -77,7 +78,7 @@ function CreatePeriodicTransactionDialog() {
 
     const onSubmit = useCallback((values: CreatePeriodicTransactionSchemaType) => {
         toast.loading('Creazione in corso...', { id: 'create-periodic' })
-        mutate(values)
+        mutate({...values, startDate: StartOfUTCDay(values.startDate)})
     }, [mutate])
 
     return (

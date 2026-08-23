@@ -125,14 +125,16 @@ async function getMonthHistoryData(userId: string, year: number, month: number) 
 
     const history: HistoryData[] = [];
 
-    const daysInMonth = getDaysInMonth(new Date(year, month))
+    const daysInMonth = getDaysInMonth(new Date(Date.UTC(year, month)))
 
-    for (let i = 0; i < daysInMonth; i++) {
+    // MonthHistory.day va da 1 a 31 (getUTCDate). Partire da 0 disegnava una
+    // barra vuota iniziale e nascondeva sempre l'ultimo giorno del mese.
+    for (let currentDay = 1; currentDay <= daysInMonth; currentDay++) {
         let expense = 0
         let income = 0
 
-        const day = result.find(row=>row.day=== i)
-        if(day){
+        const day = result.find(row => row.day === currentDay)
+        if (day) {
             expense = day._sum.expense || 0
             income = day._sum.income || 0
         }
@@ -140,7 +142,7 @@ async function getMonthHistoryData(userId: string, year: number, month: number) 
         history.push({
             year,
             month,
-            day: i,
+            day: currentDay,
             expense,
             income
         })

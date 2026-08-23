@@ -2,6 +2,8 @@ import { NextResponse } from 'next/server'
 import { timingSafeEqual } from 'node:crypto'
 import { z } from 'zod'
 import { prisma } from '@/lib/prisma'
+import { historyDeltaOperations } from '@/lib/history'
+import { StartOfUTCDayInAppTimeZone } from '@/lib/helpers'
 
 export const runtime = 'nodejs'
 
@@ -71,7 +73,10 @@ export async function POST(request: Request) {
     }
 
     const { amount, category, description, type } = parsedBody.data
-    const date = parsedBody.data.date ?? new Date()
+    // Normalizziamo a mezzanotte UTC del giorno di calendario italiano: il
+    // runtime Vercel gira in UTC, quindi una richiesta fatta alle 00:30 italiane
+    // finirebbe altrimenti nel giorno precedente.
+    const date = StartOfUTCDayInAppTimeZone(parsedBody.data.date ?? new Date())
 
     const categoryRow = await prisma.category.findFirst({
         where: {
@@ -102,56 +107,7 @@ export async function POST(request: Request) {
                 categoryIcon: categoryRow.icon,
             },
         }),
-        prisma.monthHistory.upsert({
-            where: {
-                userId_day_month_year: {
-                    userId: targetUserId,
-                    day: date.getUTCDate(),
-                    month: date.getUTCMonth(),
-                    year: date.getUTCFullYear(),
-                },
-            },
-            create: {
-                userId: targetUserId,
-                day: date.getUTCDate(),
-                month: date.getUTCMonth(),
-                year: date.getUTCFullYear(),
-                expense: type === 'expense' ? amount : 0,
-                income: type === 'income' ? amount : 0,
-            },
-            update: {
-                expense: {
-                    increment: type === 'expense' ? amount : 0,
-                },
-                income: {
-                    increment: type === 'income' ? amount : 0,
-                },
-            },
-        }),
-        prisma.yearHistory.upsert({
-            where: {
-                userId_month_year: {
-                    userId: targetUserId,
-                    month: date.getUTCMonth(),
-                    year: date.getUTCFullYear(),
-                },
-            },
-            create: {
-                userId: targetUserId,
-                month: date.getUTCMonth(),
-                year: date.getUTCFullYear(),
-                expense: type === 'expense' ? amount : 0,
-                income: type === 'income' ? amount : 0,
-            },
-            update: {
-                expense: {
-                    increment: type === 'expense' ? amount : 0,
-                },
-                income: {
-                    increment: type === 'income' ? amount : 0,
-                },
-            },
-        }),
+        ...historyDeltaOperations({ userId: targetUserId, date, type, amount }),
     ])
 
     return NextResponse.json(

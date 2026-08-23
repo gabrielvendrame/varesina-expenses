@@ -3,6 +3,7 @@
 import { currentUser } from '@clerk/nextjs/server';
 import { redirect } from 'next/navigation';
 import { prisma } from '@/lib/prisma';
+import { historyDeltaOperations } from '@/lib/history';
 
 export async function DeleteTransaction(id: string) {
     const user = await currentUser();
@@ -27,32 +28,11 @@ export async function DeleteTransaction(id: string) {
                 userId: user.id
             }
         }),
-        prisma.monthHistory.update({
-            where: {
-                userId_day_month_year: {
-                    userId: user.id,
-                    day: transaction.date.getUTCDate(),
-                    month: transaction.date.getUTCMonth(),
-                    year: transaction.date.getUTCFullYear()
-                }
-            },
-            data: {
-                ...(transaction.type === 'expense' && {expense: {decrement: transaction.amount}}),
-                ...(transaction.type === 'income' && {income: {decrement: transaction.amount}}),
-            }
+        ...historyDeltaOperations({
+            userId: user.id,
+            date: transaction.date,
+            type: transaction.type,
+            amount: -transaction.amount,
         }),
-        prisma.yearHistory.update({
-            where: {
-                userId_month_year: {
-                    userId: user.id,
-                    month: transaction.date.getUTCMonth(),
-                    year: transaction.date.getUTCFullYear()
-                }
-            },
-            data: {
-                ...(transaction.type === 'expense' && {expense: {decrement: transaction.amount}}),
-                ...(transaction.type === 'income' && {income: {decrement: transaction.amount}}),
-            }
-        })
     ])
 }

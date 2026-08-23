@@ -4,7 +4,7 @@ import React, { ReactNode, useCallback, useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query';
 import { GetBalanceStatsResponseType } from '@/app/api/stats/balance/route';
 import { UserSettings } from '@prisma/client';
-import { DateToUTCDate, GetFormatterForCurrency } from '@/lib/helpers';
+import { DateRangeToQueryParams, GetFormatterForCurrency } from '@/lib/helpers';
 import SkeletonWrapper from '@/components/SkeletonWrapper';
 import { TrendingDown, TrendingUp, Wallet } from 'lucide-react';
 import { Card } from '@/components/ui/card';
@@ -20,7 +20,7 @@ interface Props {
 function StatsCards({from, to, userSettings}: Props) {
     const statsQuery = useQuery<GetBalanceStatsResponseType>({
         queryKey: ['overview', 'stats', from, to],
-        queryFn: () => fetch(`/api/stats/balance?from=${DateToUTCDate(from)}&to=${DateToUTCDate(to)}`).then(res => res.json())
+        queryFn: () => fetch(`/api/stats/balance?${DateRangeToQueryParams(from, to)}`).then(res => res.json())
     })
 
     const formatter = useMemo(() => {

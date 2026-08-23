@@ -1,7 +1,7 @@
 "use client"
 import React, { useState } from 'react'
 import { useQuery } from '@tanstack/react-query';
-import { DateToUTCDate } from '@/lib/helpers';
+import { DateRangeToQueryParams } from '@/lib/helpers';
 import { ColumnDef, getCoreRowModel, getSortedRowModel, SortingState } from '@tanstack/table-core';
 import { GetTransactionHistoryResponseType } from '@/app/api/transactions-history/route';
 import { flexRender, useReactTable } from '@tanstack/react-table';
@@ -97,7 +97,7 @@ function TransactionTable({from, to}: Props) {
     const [sorting, setSorting] = useState<SortingState>([])
     const history = useQuery<GetTransactionHistoryResponseType>({
         queryKey: ['transactions', 'history', from, to],
-        queryFn: () => fetch(`/api/transactions-history?from=${DateToUTCDate(from)}&to=${DateToUTCDate(to)}`).then(res => res.json())
+        queryFn: () => fetch(`/api/transactions-history?${DateRangeToQueryParams(from, to)}`).then(res => res.json())
     })
 
     const table = useReactTable({

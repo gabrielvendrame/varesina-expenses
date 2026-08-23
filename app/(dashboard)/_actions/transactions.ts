@@ -4,16 +4,17 @@ import { CreateTransactionSchema, CreateTransactionSchemaType } from '@/schema/t
 import { currentUser } from '@clerk/nextjs/server';
 import { redirect } from 'next/navigation';
 import { prisma } from '@/lib/prisma';
+import { historyDeltaOperations } from '@/lib/history';
 
-export async function CreateTransaction(form: CreateTransactionSchemaType){
+export async function CreateTransaction(form: CreateTransactionSchemaType) {
     const parsedBody = CreateTransactionSchema.safeParse(form)
 
-    if(!parsedBody.success){
+    if (!parsedBody.success) {
         throw new Error(parsedBody.error.message)
     }
 
     const user = await currentUser()
-    if(!user){
+    if (!user) {
         redirect('/sign-in')
     }
 
@@ -25,10 +26,9 @@ export async function CreateTransaction(form: CreateTransactionSchemaType){
         }
     })
 
-    if(!categoryRow){
+    if (!categoryRow) {
         throw new Error('Category not found')
     }
-
 
     await prisma.$transaction([
         prisma.transaction.create({
@@ -42,57 +42,6 @@ export async function CreateTransaction(form: CreateTransactionSchemaType){
                 categoryIcon: categoryRow.icon,
             }
         }),
-        prisma.monthHistory.upsert({
-            where: {
-                userId_day_month_year: {
-                    userId: user.id,
-                    day: date.getUTCDate(),
-                    month: date.getUTCMonth(),
-                    year: date.getUTCFullYear(),
-                }
-            },
-            create: {
-                userId: user.id,
-                day: date.getUTCDate(),
-                month: date.getUTCMonth(),
-                year: date.getUTCFullYear(),
-                expense: type === 'expense' ? amount : 0,
-                income: type === 'income' ? amount : 0,
-            },
-            update: {
-                expense: {
-                    increment: type === 'expense' ? amount : 0,
-                },
-                income: {
-                    increment: type === 'income' ? amount : 0,
-                }
-
-            }
-        }),
-        prisma.yearHistory.upsert({
-            where: {
-                userId_month_year: {
-                    userId: user.id,
-                    month: date.getUTCMonth(),
-                    year: date.getUTCFullYear(),
-                }
-            },
-            create: {
-                userId: user.id,
-                month: date.getUTCMonth(),
-                year: date.getUTCFullYear(),
-                expense: type === 'expense' ? amount : 0,
-                income: type === 'income' ? amount : 0,
-            },
-            update: {
-                expense: {
-                    increment: type === 'expense' ? amount : 0,
-                },
-                income: {
-                    increment: type === 'income' ? amount : 0,
-                }
-
-            }
-        })
+        ...historyDeltaOperations({userId: user.id, date, type, amount}),
     ])
 }

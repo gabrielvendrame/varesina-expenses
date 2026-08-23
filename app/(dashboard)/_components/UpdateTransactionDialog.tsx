@@ -38,7 +38,7 @@ import { it } from "date-fns/locale"
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { CreateTransaction } from '@/app/(dashboard)/_actions/transactions';
-import { DateToUTCDate } from '@/lib/helpers';
+import { StartOfUTCDay } from '@/lib/helpers';
 import { Textarea } from '@/components/ui/textarea';
 import {
     ResponsivePopover,
@@ -73,7 +73,7 @@ function UpdateTransactionDialog({trigger, transaction}: Props) {
 
 
     const {mutate, isPending} = useMutation({
-        mutationFn: (formData: UpdateTransactionSchemaType) => UpdateTransaction(transaction.id, transaction.amount, formData),
+        mutationFn: (formData: UpdateTransactionSchemaType) => UpdateTransaction(transaction.id, formData),
         onSuccess: async () => {
             toast.success("Transazione aggiornata con successo", {id: "update-transaction"})
             // form.reset({
@@ -103,7 +103,7 @@ function UpdateTransactionDialog({trigger, transaction}: Props) {
 
     const onSubmit = useCallback((values: UpdateTransactionSchemaType) => {
         toast.loading("Aggiornamento transazione...", {id: "update-transaction"})
-        mutate({...values, date: DateToUTCDate(values.date)})
+        mutate({...values, date: StartOfUTCDay(values.date)})
     }, [mutate])
 
     return (

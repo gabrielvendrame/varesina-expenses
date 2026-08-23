@@ -3,7 +3,7 @@
 import React, { useMemo } from 'react'
 import { UserSettings } from '@prisma/client';
 import { useQuery } from '@tanstack/react-query';
-import { DateToUTCDate, GetFormatterForCurrency } from '@/lib/helpers';
+import { DateRangeToQueryParams, GetFormatterForCurrency } from '@/lib/helpers';
 import SkeletonWrapper from '@/components/SkeletonWrapper';
 import { TransactionType } from '@/lib/types';
 import { GetCategoriesStatsResponseType } from '@/app/api/stats/categories/route';
@@ -21,7 +21,7 @@ function CategoryStats({userSettings, from, to}: Props) {
 
     const statsQuery = useQuery({
         queryKey: ['overview', 'stats', 'categories', from, to],
-        queryFn: () => fetch(`/api/stats/categories?from=${DateToUTCDate(from)}&to=${DateToUTCDate(to)}`).then(res => res.json())
+        queryFn: () => fetch(`/api/stats/categories?${DateRangeToQueryParams(from, to)}`).then(res => res.json())
     })
 
     const formatter = useMemo(() => {

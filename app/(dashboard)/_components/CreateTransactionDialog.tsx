@@ -33,7 +33,7 @@ import { it } from "date-fns/locale"
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { CreateTransaction } from '@/app/(dashboard)/_actions/transactions';
-import { DateToUTCDate } from '@/lib/helpers';
+import { StartOfUTCDay } from '@/lib/helpers';
 import { Textarea } from '@/components/ui/textarea';
 import {
     ResponsivePopover,
@@ -85,7 +85,7 @@ function CreateTransactionDialog({trigger, type}: Props) {
 
     const onSubmit = useCallback((values: CreateTransactionSchemaType) => {
         toast.loading("Creazione transazione...", {id: "create-transaction"})
-        mutate({...values, date: DateToUTCDate(values.date)})
+        mutate({...values, date: StartOfUTCDay(values.date)})
     }, [mutate])
 
     return (

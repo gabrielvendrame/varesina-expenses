@@ -3,13 +3,20 @@
 import { currentUser } from '@clerk/nextjs/server';
 import { redirect } from 'next/navigation';
 import { prisma } from '@/lib/prisma';
-import { UpdateTransactionSchemaType } from '@/schema/transacton';
+import { UpdateTransactionSchema, UpdateTransactionSchemaType } from '@/schema/transacton';
+import { historyDeltaOperations } from '@/lib/history';
 
-export async function UpdateTransaction(id: string, oldAmount: number, updateBody: UpdateTransactionSchemaType) {
+export async function UpdateTransaction(id: string, updateBody: UpdateTransactionSchemaType) {
+    const parsedBody = UpdateTransactionSchema.safeParse(updateBody)
+    if (!parsedBody.success) {
+        throw new Error(parsedBody.error.message)
+    }
+
     const user = await currentUser();
     if (!user) {
         redirect('/sign-in')
     }
+
     const transaction = await prisma.transaction.findUnique({
         where: {
             userId: user.id,
@@ -21,9 +28,8 @@ export async function UpdateTransaction(id: string, oldAmount: number, updateBod
         throw new Error('Transaction not found')
     }
 
-    const transactionDelta = updateBody.amount - oldAmount
+    const {amount, category, date, description, type} = parsedBody.data
 
-    const {category} = updateBody
     const categoryRow = await prisma.category.findFirst({
         where: {
             userId: user.id,
@@ -35,6 +41,10 @@ export async function UpdateTransaction(id: string, oldAmount: number, updateBod
         throw new Error('Category not found')
     }
 
+    // Lo storico va sempre stornato sul bucket vecchio e riapplicato su quello
+    // nuovo: data, tipo e importo possono cambiare tutti nello stesso update.
+    // Se il bucket è lo stesso i due upsert si compensano correttamente perché
+    // dentro $transaction vengono eseguiti in sequenza.
     await prisma.$transaction([
         prisma.transaction.update({
             where: {
@@ -42,35 +52,21 @@ export async function UpdateTransaction(id: string, oldAmount: number, updateBod
                 userId: user.id
             },
             data: {
-                ...updateBody,
+                amount,
+                date,
+                description: description || "",
+                type,
                 category: categoryRow.name,
-                categoryIcon: categoryRow.icon
+                categoryIcon: categoryRow.icon,
+                updatedAt: new Date(),
             }
         }),
-        prisma.monthHistory.update({
-            where: {
-                userId_day_month_year: {
-                    userId: user.id,
-                    day: transaction.date.getUTCDate(),
-                    month: transaction.date.getUTCMonth(),
-                    year: transaction.date.getUTCFullYear()
-                }
-            },
-            data: {
-                ...{[transaction.type]: {[transaction.type === 'expense' ? "decrement" : "increment"]: transactionDelta}}
-            }
+        ...historyDeltaOperations({
+            userId: user.id,
+            date: transaction.date,
+            type: transaction.type,
+            amount: -transaction.amount,
         }),
-        prisma.yearHistory.update({
-            where: {
-                userId_month_year: {
-                    userId: user.id,
-                    month: transaction.date.getUTCMonth(),
-                    year: transaction.date.getUTCFullYear()
-                }
-            },
-            data: {
-                ...{[transaction.type]: {[transaction.type === 'expense' ? "decrement" : "increment"]: transactionDelta}}
-            }
-        })
+        ...historyDeltaOperations({userId: user.id, date, type, amount}),
     ])
 }

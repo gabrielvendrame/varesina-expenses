@@ -4,7 +4,7 @@ import { CreatePeriodicTransactionSchema, CreatePeriodicTransactionSchemaType } 
 import { currentUser } from '@clerk/nextjs/server'
 import { redirect } from 'next/navigation'
 import { prisma } from '@/lib/prisma'
-import { calculateFirstNextRunAt } from '@/lib/helpers'
+import { calculateFirstNextRunAt, StartOfUTCDayInAppTimeZone } from '@/lib/helpers'
 
 export async function CreatePeriodicTransaction(form: CreatePeriodicTransactionSchemaType) {
     const parsed = CreatePeriodicTransactionSchema.safeParse(form)
@@ -20,7 +20,10 @@ export async function CreatePeriodicTransaction(form: CreatePeriodicTransactionS
     })
     if (!categoryRow) throw new Error('Categoria non trovata')
 
-    const nextRunAt = calculateFirstNextRunAt(startDate, intervalUnit, weekDay)
+    // Le ricorrenze vivono su giorni di calendario: ancorarle a mezzanotte UTC
+    // evita che l'orario di creazione faccia slittare le occorrenze successive.
+    const normalizedStartDate = StartOfUTCDayInAppTimeZone(startDate)
+    const nextRunAt = calculateFirstNextRunAt(normalizedStartDate, intervalUnit, weekDay)
 
     await prisma.periodicTransaction.create({
         data: {
@@ -33,7 +36,7 @@ export async function CreatePeriodicTransaction(form: CreatePeriodicTransactionS
             intervalValue,
             intervalUnit,
             weekDay: weekDay ?? null,
-            startDate,
+            startDate: normalizedStartDate,
             nextRunAt,
         }
     })

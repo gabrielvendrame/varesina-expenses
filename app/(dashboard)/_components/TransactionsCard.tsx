@@ -3,7 +3,7 @@
 import React, { useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query';
 import { UserSettings } from '@prisma/client';
-import { DateToUTCDate, GetFormatterForCurrency } from '@/lib/helpers';
+import { DateRangeToQueryParams, GetFormatterForCurrency } from '@/lib/helpers';
 import SkeletonWrapper from '@/components/SkeletonWrapper';
 import { PencilIcon, TrendingDown, TrendingUp } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -25,7 +25,7 @@ interface Props {
 function TransactionsCard({from, to, userSettings}: Props) {
     const historyQuery = useQuery<GetTransactionHistoryResponseType>({
         queryKey: ['overview', 'transactions', from, to],
-        queryFn: () => fetch(`/api/transactions-history?from=${DateToUTCDate(from)}&to=${DateToUTCDate(to)}`).then(res => res.json())
+        queryFn: () => fetch(`/api/transactions-history?${DateRangeToQueryParams(from, to)}`).then(res => res.json())
     })
 
     const formatter = useMemo(() => {
