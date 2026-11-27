@@ -202,8 +202,7 @@ export async function ActionName(params) {
 5. Client components use Clerk's `<UserButton />` for profile/sign-out
 6. Exception: `/api/shortcut/*` uses `Authorization: Bearer <token>`. Tokens are per user (`ShortcutToken`,
    SHA-256 hash for auth + AES-256-GCM copy under `SHORTCUT_TOKEN_KEY` so the owner can re-copy it); the token alone decides which account gets the
-   transaction. Unknown categories fall back to `Altro` (auto-created). The shared `SHORTCUT_API_TOKEN` is a
-   deprecated fallback kept until the existing Shortcut is migrated.
+   transaction. Unknown categories fall back to `Altro` (auto-created).
 
 ---
 
@@ -285,8 +284,6 @@ NEXT_PUBLIC_CLERK_SIGN_UP_URL=/sign-up
 POSTGRES_PRISMA_URL          # pooled connection
 POSTGRES_URL_NON_POOLING     # direct connection (for migrations)
 SHORTCUT_TOKEN_KEY           # 32 bytes (openssl rand -hex 32): encrypts Shortcut tokens so owners can re-copy them
-SHORTCUT_API_TOKEN           # DEPRECATED legacy shared token, remove once migrated to per-user tokens
-SHORTCUT_USER_ID             # DEPRECATED, paired with SHORTCUT_API_TOKEN
 CRON_SECRET                  # Vercel cron auth; must be set on Production, no trailing newline
 ```
 

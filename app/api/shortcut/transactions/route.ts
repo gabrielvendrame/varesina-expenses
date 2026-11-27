@@ -1,10 +1,9 @@
 import { NextResponse } from 'next/server'
-import { createHash, timingSafeEqual } from 'node:crypto'
 import { z } from 'zod'
 import { prisma } from '@/lib/prisma'
 import { historyDeltaOperations } from '@/lib/history'
 import { StartOfUTCDayInAppTimeZone } from '@/lib/helpers'
-import { authenticateShortcutRequest, FALLBACK_CATEGORY, getBearerToken } from '@/lib/shortcutTokens'
+import { authenticateShortcutRequest, FALLBACK_CATEGORY } from '@/lib/shortcutTokens'
 
 export const runtime = 'nodejs'
 
@@ -15,29 +14,6 @@ const ShortcutTransactionSchema = z.object({
     category: z.string().trim().optional(),
     type: z.union([z.literal('expense'), z.literal('income')]).default('expense'),
 })
-
-function secureCompare(a: string, b: string): boolean {
-    const digestA = createHash('sha256').update(a).digest()
-    const digestB = createHash('sha256').update(b).digest()
-    return timingSafeEqual(digestA, digestB)
-}
-
-/**
- * @deprecated Vecchio token unico da env (SHORTCUT_API_TOKEN/SHORTCUT_USER_ID).
- * Resta solo per non rompere la Shortcut già installata finché non passa a un
- * token personale: rimuovere insieme alle due env var.
- */
-function authenticateLegacyToken(request: Request): string | null {
-    const configuredToken = process.env.SHORTCUT_API_TOKEN
-    const targetUserId = process.env.SHORTCUT_USER_ID
-    if (!configuredToken || !targetUserId) return null
-
-    const providedToken = getBearerToken(request.headers.get('authorization'))
-    if (!providedToken || !secureCompare(providedToken, configuredToken)) return null
-
-    console.warn('[shortcut] richiesta autenticata con il token legacy SHORTCUT_API_TOKEN')
-    return targetUserId
-}
 
 async function resolveCategory(userId: string, requested: string | undefined) {
     if (requested) {
@@ -57,10 +33,10 @@ async function resolveCategory(userId: string, requested: string | undefined) {
 
 export async function POST(request: Request) {
     const shortcutAuth = await authenticateShortcutRequest(request)
-    const userId = shortcutAuth?.userId ?? authenticateLegacyToken(request)
-    if (!userId) {
+    if (!shortcutAuth) {
         return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
+    const { userId } = shortcutAuth
 
     let body: unknown
     try {
@@ -98,12 +74,10 @@ export async function POST(request: Request) {
             },
         }),
         ...historyDeltaOperations({ userId, date, type, amount }),
-        ...(shortcutAuth
-            ? [prisma.shortcutToken.update({
-                where: { id: shortcutAuth.tokenId },
-                data: { lastUsedAt: new Date() },
-            })]
-            : []),
+        prisma.shortcutToken.update({
+            where: { id: shortcutAuth.tokenId },
+            data: { lastUsedAt: new Date() },
+        }),
     ])
 
     return NextResponse.json(

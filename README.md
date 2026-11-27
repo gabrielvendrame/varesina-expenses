@@ -43,12 +43,12 @@ You can post transactions from Apple Shortcuts without Clerk session auth.
 
 - Method: POST
 - URL: /api/shortcut/transactions
-- Auth: Bearer token in Authorization header
+- Auth: personal Bearer token in the Authorization header. Each user generates their own on the
+  `/shortcut` page; the token decides which account receives the transaction.
 
 ### Required env vars
 
-- SHORTCUT_API_TOKEN=your_long_random_token
-- SHORTCUT_USER_ID=the_clerk_user_id_that_owns_the_transactions
+- SHORTCUT_TOKEN_KEY=32 random bytes (`openssl rand -hex 32`), used to encrypt tokens so they can be re-copied
 
 ### Request body
 
@@ -66,13 +66,14 @@ Notes:
 
 - date is optional. If missing, the server uses current date/time.
 - type defaults to expense.
-- category must exist for SHORTCUT_USER_ID.
+- category is matched case-insensitively against the token owner's categories; unknown or missing
+  categories fall back to "Altro". `GET /api/shortcut/categories` lists them.
 
 ### Example request
 
 ```bash
 curl -X POST "https://your-domain.com/api/shortcut/transactions" \
-	-H "Authorization: Bearer YOUR_SHORTCUT_API_TOKEN" \
+	-H "Authorization: Bearer YOUR_PERSONAL_TOKEN" \
 	-H "Content-Type: application/json" \
 	-d '{
 		"amount": 4.20,
