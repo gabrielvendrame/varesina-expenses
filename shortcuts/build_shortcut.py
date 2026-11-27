@@ -11,7 +11,8 @@ Richiede macOS (usa `plutil` e `shortcuts sign`, che contatta Apple).
 Output: public/downloads/Varesina-Expenses.shortcut, servito dall'app.
 
 Flusso della Shortcut:
-  1. riceve in input la transazione Wallet (passata dall'automazione)
+  1. riceve in input la transazione Wallet (passata dall'automazione); se
+     l'importo manca (lanciata a mano, o banca che non lo fornisce) lo chiede
   2. scarica le categorie dell'utente del token e ne fa scegliere una
   3. invia la spesa all'API e mostra una notifica di esito
 
@@ -100,7 +101,7 @@ def build(base_url: str) -> dict:
     u = {k: new_uuid() for k in (
         'token', 'merchant', 'amount_raw', 'amount_clean', 'amount_number',
         'categories_response', 'categories', 'chosen', 'post', 'tx_id',
-        'if_categories', 'if_ok',
+        'if_categories', 'if_ok', 'if_amount', 'ask_amount', 'ask_description',
     )}
     auth_header = ('Authorization', 0, text('Bearer ', var_ref('Token')))
 
@@ -126,6 +127,21 @@ def build(base_url: str) -> dict:
                WFInput=attachment(output_ref(u['amount_clean'], 'Testo aggiornato'))),
         action('setvariable', WFVariableName='Importo',
                WFInput=attachment(output_ref(u['amount_number'], 'Numeri'))),
+
+        # Nessun importo: Shortcut lanciata a mano (anche per provarla) oppure
+        # banca che non passa l'importo a Wallet. Lo chiediamo.
+        action('conditional', GroupingIdentifier=u['if_amount'], WFControlFlowMode=0,
+               WFCondition=101,  # "non ha alcun valore"
+               WFInput={'Type': 'Variable', 'Variable': attachment(var_ref('Importo'))}),
+        action('ask', UUID=u['ask_amount'], WFInputType='Number', WFAllowsDecimalNumbers=True,
+               WFAskActionPrompt='Importo della spesa'),
+        action('setvariable', WFVariableName='Importo',
+               WFInput=attachment(output_ref(u['ask_amount'], 'Input fornito'))),
+        action('ask', UUID=u['ask_description'], WFInputType='Text',
+               WFAskActionPrompt='Descrizione', WFAskActionDefaultAnswer=text(var_ref('Esercente'))),
+        action('setvariable', WFVariableName='Esercente',
+               WFInput=attachment(output_ref(u['ask_description'], 'Input fornito'))),
+        action('conditional', GroupingIdentifier=u['if_amount'], WFControlFlowMode=2),
 
         # Categorie dell'utente del token
         action('downloadurl', UUID=u['categories_response'],

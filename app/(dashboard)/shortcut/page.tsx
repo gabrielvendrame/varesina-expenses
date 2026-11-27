@@ -1,7 +1,7 @@
 "use client"
 
 import React, { useEffect, useState } from 'react'
-import { Download } from 'lucide-react'
+import { Copy, Download } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion'
@@ -49,6 +49,11 @@ function ShortcutPage() {
                 </div>
             </div>
             <div className="container mx-auto py-8 px-2 space-y-6">
+                <div className="space-y-2">
+                    <p className="font-medium">I tuoi token</p>
+                    <ShortcutTokenList/>
+                </div>
+
                 <Card>
                     <CardHeader>
                         <CardTitle>Configurazione in 4 passi</CardTitle>
@@ -60,19 +65,24 @@ function ShortcutPage() {
                         <ol className="space-y-6">
                             <Step n={1} title="Genera il tuo token">
                                 <p>
-                                    Tocca <strong>Genera token</strong> qui sopra e copialo: lo vedrai una sola volta.
-                                    Se lo perdi, revocalo dalla lista in fondo e generane un altro.
+                                    Tocca <strong>Genera token</strong> in alto. Puoi ricopiarlo quando vuoi con il
+                                    pulsante <Copy className="inline h-3.5 w-3.5"/> nella tabella.
                                 </p>
                             </Step>
                             <Step n={2} title="Installa la Shortcut">
                                 <p>Apri questo link da iPhone e conferma con “Aggiungi comando”.</p>
                                 <Button asChild variant="outline">
-                                    <a href={SHORTCUT_INSTALL_URL}>
+                                    {/* Nuova finestra: nella web app a schermo intero un link aperto
+                                        nella stessa vista non ha un tasto per tornare indietro. */}
+                                    <a href={SHORTCUT_INSTALL_URL} target="_blank" rel="noopener noreferrer">
                                         <Download className="mr-2 h-4 w-4"/>
                                         Installa “Varesina Expenses”
                                     </a>
                                 </Button>
-                                <p>Quando ti chiede il token, incolla quello copiato al passo 1.</p>
+                                <p>
+                                    Se si apre l&apos;anteprima del file, tocca l&apos;icona di condivisione e scegli
+                                    <strong> Comandi</strong>. Quando ti chiede il token, incolla quello del passo 1.
+                                </p>
                             </Step>
                             <Step n={3} title="Crea l'automazione per Apple Pay">
                                 <p>
@@ -80,25 +90,32 @@ function ShortcutPage() {
                                 </p>
                                 <ol className="list-[lower-alpha] pl-5 space-y-1">
                                     <li>Apri l&apos;app <strong>Comandi</strong> → scheda <strong>Automazione</strong> → <strong>+</strong>.</li>
-                                    <li>Scegli <strong>Transazione</strong> e seleziona le carte con cui paghi.</li>
+                                    <li>
+                                        Cerca <strong>Wallet</strong> e scegli <strong>Quando avvicino una carta o un
+                                        biglietto</strong> (su iOS meno recenti si chiama <strong>Transazione</strong>).
+                                    </li>
+                                    <li>Seleziona le carte con cui paghi.</li>
                                     <li>Imposta <strong>Esegui immediatamente</strong> e tocca Avanti.</li>
                                     <li>Scegli <strong>Varesina Expenses</strong> come comando da eseguire.</li>
                                 </ol>
                             </Step>
                             <Step n={4} title="Prova">
                                 <p>
-                                    Al prossimo pagamento ti viene chiesta la categoria e arriva la notifica
-                                    “Spesa registrata”. La trovi subito nella pagina Transazioni.
+                                    <strong>Senza pagare:</strong> apri l&apos;app Comandi e tocca
+                                    <strong> Varesina Expenses</strong>. Non avendo un pagamento ti chiede importo e
+                                    descrizione, poi la categoria, e registra la spesa: verifichi così token e
+                                    collegamento. Poi eliminala dalla pagina Transazioni.
+                                </p>
+                                <p>
+                                    <strong>Con un pagamento vero:</strong> è l&apos;unico modo per provare
+                                    l&apos;automazione, perché eseguirla dall&apos;app non le passa nessun pagamento.
+                                    Basta un acquisto piccolo con Apple Pay: ti viene chiesta la categoria e arriva la
+                                    notifica “Spesa registrata”.
                                 </p>
                             </Step>
                         </ol>
                     </CardContent>
                 </Card>
-
-                <div className="space-y-2">
-                    <p className="font-medium">I tuoi token</p>
-                    <ShortcutTokenList/>
-                </div>
 
                 <Accordion type="single" collapsible className="rounded-md border px-4">
                     <AccordionItem value="problems">
@@ -108,6 +125,10 @@ function ShortcutPage() {
                                 <strong>“Token non valido o server non raggiungibile”</strong>: il token è stato
                                 revocato o incollato male. Generane uno nuovo, elimina la Shortcut dall&apos;app
                                 Comandi e reinstallala.
+                            </p>
+                            <p>
+                                <strong>Ti chiede l&apos;importo anche dopo un pagamento</strong>: alcune banche non
+                                passano a Wallet importo o esercente. Inseriscilo a mano.
                             </p>
                             <p>
                                 <strong>La spesa è in “Altro”</strong>: la categoria scelta non esiste più tra le

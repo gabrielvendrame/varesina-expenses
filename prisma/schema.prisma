@@ -83,8 +83,7 @@ model PeriodicTransaction {
 }
 
 /// Token personale per la Shortcut iOS: ogni utente genera i propri dalla
-/// pagina /shortcut. Il valore in chiaro viene mostrato una sola volta; qui
-/// salviamo solo il digest SHA-256, sufficiente per riconoscere il token.
+/// pagina /shortcut. Il digest SHA-256 serve ad autenticare le richieste.
 model ShortcutToken {
   id          String    @id @default(cuid())
   createdAt   DateTime  @default(now())
@@ -92,6 +91,9 @@ model ShortcutToken {
   name        String
   tokenHash   String    @unique
   tokenPrefix String
+  /// AES-256-GCM con SHORTCUT_TOKEN_KEY, per ricopiarlo dalla pagina. Null per
+  /// i token creati senza chiave: funzionano, ma non si possono ricopiare.
+  tokenEncrypted String?
   lastUsedAt  DateTime?
 
   @@index([userId])
