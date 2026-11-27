@@ -91,9 +91,21 @@ function ShortcutPage() {
                                         Cerca <strong>Wallet</strong> e scegli <strong>Quando avvicino una carta o un
                                         biglietto</strong> (su iOS meno recenti si chiama <strong>Transazione</strong>).
                                     </li>
-                                    <li>Seleziona le carte con cui paghi.</li>
-                                    <li>Imposta <strong>Esegui immediatamente</strong> e tocca Avanti.</li>
-                                    <li>Scegli <strong>Varesina Expenses</strong> come comando da eseguire.</li>
+                                    <li>
+                                        Seleziona le carte con cui paghi; lascia <strong>Qualsiasi categoria</strong> e
+                                        <strong> Qualsiasi esercente</strong>.
+                                    </li>
+                                    <li>
+                                        Lascia <strong>Automazione</strong> attivo e <strong>Avvisa</strong> spento, così
+                                        parte da sola a ogni pagamento.
+                                    </li>
+                                    <li>Aggiungi l&apos;azione <strong>Esegui</strong> e scegli <strong>Varesina-Expenses</strong>.</li>
+                                    <li>
+                                        <strong>Importante:</strong> in <strong>Input</strong> tocca “Scegli variabile” e
+                                        seleziona <strong>Input comando rapido</strong>. Comparirà in alto un blocco
+                                        “Ricevi … da”: è normale, lascialo così. Senza questo passaggio il pagamento non
+                                        arriva alla Shortcut e ti verrà chiesto ogni volta l&apos;importo.
+                                    </li>
                                 </ol>
                             </Step>
                             <Step n={4} title="Prova">
@@ -106,8 +118,8 @@ function ShortcutPage() {
                                 <p>
                                     <strong>Con un pagamento vero:</strong> è l&apos;unico modo per provare
                                     l&apos;automazione, perché eseguirla dall&apos;app non le passa nessun pagamento.
-                                    Basta un acquisto piccolo con Apple Pay: ti viene chiesta la categoria e arriva la
-                                    notifica “Spesa registrata”.
+                                    Basta un acquisto piccolo con Apple Pay: se è tutto a posto ti viene chiesta
+                                    <strong> solo la categoria</strong> e arriva la notifica “Spesa registrata”.
                                 </p>
                             </Step>
                         </ol>
@@ -124,8 +136,9 @@ function ShortcutPage() {
                                 Comandi e reinstallala.
                             </p>
                             <p>
-                                <strong>Ti chiede l&apos;importo anche dopo un pagamento</strong>: alcune banche non
-                                passano a Wallet importo o esercente. Inseriscilo a mano.
+                                <strong>Ti chiede l&apos;importo anche dopo un pagamento</strong>: controlla che
+                                nell&apos;automazione l&apos;Input sia <strong>Input comando rapido</strong>. Se lo è,
+                                la tua banca non passa l&apos;importo a Wallet: inseriscilo a mano.
                             </p>
                             <p>
                                 <strong>La spesa è in “Altro”</strong>: la categoria scelta non esiste più tra le
@@ -133,7 +146,7 @@ function ShortcutPage() {
                             </p>
                             <p>
                                 <strong>Non succede nulla al pagamento</strong>: controlla che l&apos;automazione
-                                sia attiva e su “Esegui immediatamente”, e che la carta usata sia tra quelle
+                                abbia <strong>Automazione</strong> attivo e <strong>Avvisa</strong> spento, e che la carta usata sia tra quelle
                                 selezionate.
                             </p>
                         </AccordionContent>
