@@ -128,11 +128,14 @@ def build(base_url: str) -> dict:
         action('setvariable', WFVariableName='Importo',
                WFInput=attachment(output_ref(u['amount_number'], 'Numeri'))),
 
-        # Nessun importo: Shortcut lanciata a mano (anche per provarla) oppure
-        # banca che non passa l'importo a Wallet. Lo chiediamo.
+        # Importo mancante o 0: Shortcut lanciata a mano, automazione avviata con
+        # il tasto play (passa un input vuoto che vale 0) oppure banca che non
+        # passa l'importo a Wallet. "Se Importo > 0 … Altrimenti chiedi" copre sia
+        # il valore assente sia lo zero, che "non ha alcun valore" non intercetta.
         action('conditional', GroupingIdentifier=u['if_amount'], WFControlFlowMode=0,
-               WFCondition=101,  # "non ha alcun valore"
+               WFCondition=2, WFNumberValue=0,  # "è maggiore di 0"
                WFInput={'Type': 'Variable', 'Variable': attachment(var_ref('Importo'))}),
+        action('conditional', GroupingIdentifier=u['if_amount'], WFControlFlowMode=1),
         action('ask', UUID=u['ask_amount'], WFInputType='Number', WFAllowsDecimalNumbers=True,
                WFAskActionPrompt='Importo della spesa'),
         action('setvariable', WFVariableName='Importo',
