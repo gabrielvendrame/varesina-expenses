@@ -72,17 +72,14 @@ function ShortcutPage() {
                             <Step n={2} title="Installa la Shortcut">
                                 <p>Apri questo link da iPhone e conferma con “Aggiungi comando”.</p>
                                 <Button asChild variant="outline">
-                                    {/* Nuova finestra: nella web app a schermo intero un link aperto
-                                        nella stessa vista non ha un tasto per tornare indietro. */}
+                                    {/* Nuova finestra: dalla web app a schermo intero un link aperto
+                                        nella stessa vista non avrebbe un tasto per tornare indietro. */}
                                     <a href={SHORTCUT_INSTALL_URL} target="_blank" rel="noopener noreferrer">
                                         <Download className="mr-2 h-4 w-4"/>
                                         Installa “Varesina Expenses”
                                     </a>
                                 </Button>
-                                <p>
-                                    Se si apre l&apos;anteprima del file, tocca l&apos;icona di condivisione e scegli
-                                    <strong> Comandi</strong>. Quando ti chiede il token, incolla quello del passo 1.
-                                </p>
+                                <p>Quando ti chiede il token, incolla quello del passo 1.</p>
                             </Step>
                             <Step n={3} title="Crea l'automazione per Apple Pay">
                                 <p>
