@@ -5,6 +5,7 @@ const isPublicRoute = createRouteMatcher([
     '/sign-up(.*)',
     '/api/shortcut/(.*)', // auth via token personale, non Clerk
     '/api/cron/(.*)',
+    '/downloads/(.*)', // file statici pubblici (Shortcut firmata, senza segreti)
 ])
 
 export default clerkMiddleware(async (auth, request) => {

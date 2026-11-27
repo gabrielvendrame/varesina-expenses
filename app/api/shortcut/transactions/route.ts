@@ -4,12 +4,9 @@ import { z } from 'zod'
 import { prisma } from '@/lib/prisma'
 import { historyDeltaOperations } from '@/lib/history'
 import { StartOfUTCDayInAppTimeZone } from '@/lib/helpers'
-import { authenticateShortcutRequest, getBearerToken } from '@/lib/shortcutTokens'
+import { authenticateShortcutRequest, FALLBACK_CATEGORY, getBearerToken } from '@/lib/shortcutTokens'
 
 export const runtime = 'nodejs'
-
-/** Usata quando la Shortcut invia una categoria che l'utente non ha. */
-const FALLBACK_CATEGORY = { name: 'Altro', icon: '📦' }
 
 const ShortcutTransactionSchema = z.object({
     amount: z.coerce.number().positive().multipleOf(0.01),

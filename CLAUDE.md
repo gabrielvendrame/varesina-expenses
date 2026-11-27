@@ -318,6 +318,11 @@ before the function ran.
 `prisma migrate diff --from-url "$POSTGRES_URL_NON_POOLING" --to-schema-datamodel prisma/schema.prisma --script`,
 then apply additive changes with `npx prisma db push`.
 
+**Change the iOS Shortcut:** edit `shortcuts/build_shortcut.py` (the versioned source — the signed
+file is an opaque binary), then run `python3 shortcuts/build_shortcut.py` on macOS. It signs with
+`shortcuts sign` and writes `public/downloads/Varesina-Expenses.shortcut`, linked from `/shortcut` via
+`SHORTCUT_INSTALL_URL` in `lib/constants.ts`. The token is an import question, never embedded.
+
 **Regenerate Prisma client:**
 ```bash
 npx prisma generate

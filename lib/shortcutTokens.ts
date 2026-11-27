@@ -3,6 +3,9 @@ import { prisma } from '@/lib/prisma'
 
 const TOKEN_PREFIX = 'gvx_'
 
+/** Usata quando la Shortcut invia una categoria che l'utente non ha. */
+export const FALLBACK_CATEGORY = { name: 'Altro', icon: '📦' }
+
 /** Genera un token da 256 bit. Il valore in chiaro non va mai salvato. */
 export function generateShortcutToken(): { token: string; tokenHash: string; tokenPrefix: string } {
     const token = TOKEN_PREFIX + randomBytes(32).toString('base64url')

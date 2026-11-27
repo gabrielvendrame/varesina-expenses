@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
-import { authenticateShortcutRequest } from '@/lib/shortcutTokens'
+import { authenticateShortcutRequest, FALLBACK_CATEGORY } from '@/lib/shortcutTokens'
 
 export const runtime = 'nodejs'
 
@@ -20,5 +20,12 @@ export async function GET(request: Request) {
         orderBy: { name: 'asc' },
     })
 
-    return NextResponse.json({ categories: categories.map(c => c.name), details: categories })
+    // "Altro" c'è sempre: un utente nuovo senza categorie avrebbe altrimenti un
+    // menu vuoto, e "Scegli dall'elenco" su una lista vuota blocca la Shortcut.
+    const names = categories.map(c => c.name)
+    if (!names.some(n => n.toLowerCase() === FALLBACK_CATEGORY.name.toLowerCase())) {
+        names.push(FALLBACK_CATEGORY.name)
+    }
+
+    return NextResponse.json({ categories: names })
 }

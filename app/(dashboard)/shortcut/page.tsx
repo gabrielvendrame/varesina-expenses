@@ -1,9 +1,13 @@
 "use client"
 
 import React, { useEffect, useState } from 'react'
+import { Download } from 'lucide-react'
+import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion'
 import CreateShortcutTokenDialog from '@/app/(dashboard)/shortcut/_components/CreateShortcutTokenDialog'
 import ShortcutTokenList from '@/app/(dashboard)/shortcut/_components/ShortcutTokenList'
+import { SHORTCUT_INSTALL_URL } from '@/lib/constants'
 
 const EXAMPLE_BODY = `{
   "amount": 12.50,
@@ -11,6 +15,20 @@ const EXAMPLE_BODY = `{
   "category": "Cibo",
   "type": "expense"
 }`
+
+function Step({ n, title, children }: { n: number, title: string, children: React.ReactNode }) {
+    return (
+        <li className="flex gap-4">
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-bold text-primary-foreground">
+                {n}
+            </span>
+            <div className="space-y-2 pt-0.5">
+                <p className="font-medium">{title}</p>
+                <div className="text-sm text-muted-foreground space-y-2">{children}</div>
+            </div>
+        </li>
+    )
+}
 
 function ShortcutPage() {
     // L'origin è noto solo nel browser: serve a mostrare l'URL giusto anche sui preview.
@@ -24,46 +42,99 @@ function ShortcutPage() {
                     <div>
                         <p className="text-xl md:text-3xl font-bold">Shortcut iOS</p>
                         <p className="text-sm text-muted-foreground">
-                            Registra le spese in automatico dai pagamenti con Apple Pay
+                            Registra in automatico le spese che paghi con Apple Pay
                         </p>
                     </div>
                     <CreateShortcutTokenDialog/>
                 </div>
             </div>
             <div className="container mx-auto py-8 px-2 space-y-6">
-                <ShortcutTokenList/>
-
                 <Card>
                     <CardHeader>
-                        <CardTitle>Come collegare la Shortcut</CardTitle>
+                        <CardTitle>Configurazione in 4 passi</CardTitle>
                         <CardDescription>
-                            Ogni token registra le spese solo sul tuo account.
+                            Fai tutto da iPhone. Le spese finiscono solo sul tuo account: è il token a deciderlo.
                         </CardDescription>
                     </CardHeader>
-                    <CardContent className="space-y-4 text-sm">
-                        <ol className="list-decimal pl-5 space-y-1">
-                            <li>Genera un token qui sopra e copialo.</li>
-                            <li>Apri il link della Shortcut condivisa e tocca “Aggiungi Shortcut”.</li>
-                            <li>Quando ti chiede il token, incollalo.</li>
-                            <li>
-                                Se la categoria inviata non esiste tra le tue, la spesa finisce in “Altro”:
-                                puoi correggerla dalla pagina Transazioni.
-                            </li>
+                    <CardContent>
+                        <ol className="space-y-6">
+                            <Step n={1} title="Genera il tuo token">
+                                <p>
+                                    Tocca <strong>Genera token</strong> qui sopra e copialo: lo vedrai una sola volta.
+                                    Se lo perdi, revocalo dalla lista in fondo e generane un altro.
+                                </p>
+                            </Step>
+                            <Step n={2} title="Installa la Shortcut">
+                                <p>Apri questo link da iPhone e conferma con “Aggiungi comando”.</p>
+                                <Button asChild variant="outline">
+                                    <a href={SHORTCUT_INSTALL_URL}>
+                                        <Download className="mr-2 h-4 w-4"/>
+                                        Installa “Varesina Expenses”
+                                    </a>
+                                </Button>
+                                <p>Quando ti chiede il token, incolla quello copiato al passo 1.</p>
+                            </Step>
+                            <Step n={3} title="Crea l'automazione per Apple Pay">
+                                <p>
+                                    L&apos;automazione non si può condividere: va creata a mano, una volta sola.
+                                </p>
+                                <ol className="list-[lower-alpha] pl-5 space-y-1">
+                                    <li>Apri l&apos;app <strong>Comandi</strong> → scheda <strong>Automazione</strong> → <strong>+</strong>.</li>
+                                    <li>Scegli <strong>Transazione</strong> e seleziona le carte con cui paghi.</li>
+                                    <li>Imposta <strong>Esegui immediatamente</strong> e tocca Avanti.</li>
+                                    <li>Scegli <strong>Varesina Expenses</strong> come comando da eseguire.</li>
+                                </ol>
+                            </Step>
+                            <Step n={4} title="Prova">
+                                <p>
+                                    Al prossimo pagamento ti viene chiesta la categoria e arriva la notifica
+                                    “Spesa registrata”. La trovi subito nella pagina Transazioni.
+                                </p>
+                            </Step>
                         </ol>
-                        <div className="space-y-1">
-                            <p className="font-medium">Per chi costruisce la Shortcut da zero</p>
-                            <p className="text-muted-foreground">
+                    </CardContent>
+                </Card>
+
+                <div className="space-y-2">
+                    <p className="font-medium">I tuoi token</p>
+                    <ShortcutTokenList/>
+                </div>
+
+                <Accordion type="single" collapsible className="rounded-md border px-4">
+                    <AccordionItem value="problems">
+                        <AccordionTrigger>Qualcosa non funziona?</AccordionTrigger>
+                        <AccordionContent className="space-y-2 text-sm text-muted-foreground">
+                            <p>
+                                <strong>“Token non valido o server non raggiungibile”</strong>: il token è stato
+                                revocato o incollato male. Generane uno nuovo, elimina la Shortcut dall&apos;app
+                                Comandi e reinstallala.
+                            </p>
+                            <p>
+                                <strong>La spesa è in “Altro”</strong>: la categoria scelta non esiste più tra le
+                                tue. Correggila dalla pagina Transazioni.
+                            </p>
+                            <p>
+                                <strong>Non succede nulla al pagamento</strong>: controlla che l&apos;automazione
+                                sia attiva e su “Esegui immediatamente”, e che la carta usata sia tra quelle
+                                selezionate.
+                            </p>
+                        </AccordionContent>
+                    </AccordionItem>
+                    <AccordionItem value="api" className="border-b-0">
+                        <AccordionTrigger>Per chi vuole costruirsi la Shortcut da solo</AccordionTrigger>
+                        <AccordionContent className="space-y-2 text-sm text-muted-foreground">
+                            <p>
                                 <code>POST {origin}/api/shortcut/transactions</code> con header{' '}
                                 <code>Authorization: Bearer &lt;token&gt;</code> e corpo JSON:
                             </p>
                             <pre className="rounded-md bg-muted p-3 text-xs overflow-x-auto">{EXAMPLE_BODY}</pre>
-                            <p className="text-muted-foreground">
-                                L&apos;elenco delle tue categorie è su{' '}
-                                <code>GET {origin}/api/shortcut/categories</code> (stesso header).
+                            <p>
+                                Le tue categorie sono su <code>GET {origin}/api/shortcut/categories</code> (stesso
+                                header).
                             </p>
-                        </div>
-                    </CardContent>
-                </Card>
+                        </AccordionContent>
+                    </AccordionItem>
+                </Accordion>
             </div>
         </>
     )
