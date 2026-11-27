@@ -93,6 +93,7 @@ createdAt  DateTime
 name       String
 userId     String
 icon       String   // emoji character
+sortOrder  Int      // user-chosen order (Impostazioni); always read with CATEGORY_ORDER from lib/categories.ts
 @@unique([name, userId])
 ```
 
@@ -139,6 +140,7 @@ expense  Float
 |-------|---------|
 | `/` | Main dashboard: quick-add form, stats, category breakdown, history chart |
 | `/transactions` | Full paginated table with sort/filter, edit/delete actions |
+| `/manage` | Impostazioni: create, reorder (sortOrder) and delete categories |
 | `/shortcut` | Per-user tokens for the iOS Shortcut (generate once, revoke) |
 | `/wizard` | First-login onboarding — currency selection gate |
 | `/sign-in`, `/sign-up` | Clerk auth pages |
@@ -150,7 +152,8 @@ expense  Float
 | Endpoint | Query Params | Returns |
 |----------|-------------|---------|
 | `/api/user-settings` | — | UserSettings (creates with EUR if missing) |
-| `/api/categories` | — | Category[] for current user |
+| `/api/categories` | — | Category[] for current user, in `CATEGORY_ORDER` |
+| `/api/categories/usage` | — | Transaction/periodic counts per category name |
 | `/api/stats/balance` | `from`, `to` | `{ income, expense }` totals |
 | `/api/stats/categories` | `from`, `to` | Category breakdown with amounts |
 | `/api/transactions-history` | `from`, `to` | Formatted transaction list |

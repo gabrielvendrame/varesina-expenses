@@ -4,6 +4,7 @@ import { CreateCategorySchema, CreateCategorySchemaType } from '@/schema/categor
 import { redirect } from 'next/navigation';
 import { prisma } from '@/lib/prisma';
 import { auth } from '@clerk/nextjs/server';
+import { nextCategorySortOrder } from '@/lib/categories';
 
 export async function CreateCategory(form: CreateCategorySchemaType) {
     const parsedBody = CreateCategorySchema.safeParse(form)
@@ -22,7 +23,8 @@ export async function CreateCategory(form: CreateCategorySchemaType) {
         data: {
           userId,
           name,
-          icon
+          icon,
+          sortOrder: await nextCategorySortOrder(userId),
         }
     });
 }

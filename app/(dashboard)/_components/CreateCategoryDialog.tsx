@@ -29,10 +29,12 @@ import {
 } from '@/components/ui/responsive-popover';
 
 interface Props {
-    successCallback: (category: Category) => void
+    successCallback?: (category: Category) => void
+    /** Pulsante che apre il dialog; di default quello usato nel CategoryPicker. */
+    trigger?: React.ReactNode
 }
 
-function CreateCategoryDialog({successCallback}: Props) {
+function CreateCategoryDialog({successCallback, trigger}: Props) {
     const [open, setOpen] = useState(false)
     const theme = useTheme()
     const form = useForm<CreateCategorySchemaType>({
@@ -53,7 +55,7 @@ function CreateCategoryDialog({successCallback}: Props) {
             })
             toast.success("Categoria creata", {id: "create-category"})
 
-            successCallback(data);
+            successCallback?.(data);
 
             await queryClient.invalidateQueries({
                 queryKey: ['categories']
@@ -75,10 +77,12 @@ function CreateCategoryDialog({successCallback}: Props) {
     return (
         <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger asChild>
-                <Button variant={"ghost"}
-                        className="flex border-separate items-center justify-start rounded-none border-b px-3 py-3 text-muted-foreground"><PlusSquare
-                    className="mr-2 h-4 w-4"/>Crea nuovo
-                </Button>
+                {trigger ?? (
+                    <Button variant={"ghost"}
+                            className="flex border-separate items-center justify-start rounded-none border-b px-3 py-3 text-muted-foreground"><PlusSquare
+                        className="mr-2 h-4 w-4"/>Crea nuovo
+                    </Button>
+                )}
             </DialogTrigger>
             <DialogContent>
                 <DialogHeader>

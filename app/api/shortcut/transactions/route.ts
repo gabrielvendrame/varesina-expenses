@@ -4,6 +4,7 @@ import { prisma } from '@/lib/prisma'
 import { historyDeltaOperations } from '@/lib/history'
 import { StartOfUTCDayInAppTimeZone } from '@/lib/helpers'
 import { authenticateShortcutRequest, FALLBACK_CATEGORY } from '@/lib/shortcutTokens'
+import { nextCategorySortOrder } from '@/lib/categories'
 
 export const runtime = 'nodejs'
 
@@ -25,7 +26,7 @@ async function resolveCategory(userId: string, requested: string | undefined) {
 
     const category = await prisma.category.upsert({
         where: { name_userId: { name: FALLBACK_CATEGORY.name, userId } },
-        create: { ...FALLBACK_CATEGORY, userId },
+        create: { ...FALLBACK_CATEGORY, userId, sortOrder: await nextCategorySortOrder(userId) },
         update: {},
     })
     return { category, fallback: true }

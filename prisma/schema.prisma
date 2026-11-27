@@ -24,6 +24,8 @@ model Category {
   name      String
   userId    String
   icon      String
+  /// Posizione scelta dall'utente in Impostazioni; a parità vale il nome.
+  sortOrder Int      @default(0)
 
   @@unique([name, userId])
 }

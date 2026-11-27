@@ -1,6 +1,7 @@
 import { auth } from '@clerk/nextjs/server';
 import { redirect } from 'next/navigation';
 import { prisma } from '@/lib/prisma';
+import { CATEGORY_ORDER } from '@/lib/categories';
 
 export async function GET(request: Request) {
     const { userId } = await auth()
@@ -12,9 +13,7 @@ export async function GET(request: Request) {
         where: {
             userId
         },
-        orderBy: {
-            name: "asc"
-        }
+        orderBy: CATEGORY_ORDER
     })
 
     return Response.json(categories)

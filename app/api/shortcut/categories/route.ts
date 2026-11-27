@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
+import { CATEGORY_ORDER } from '@/lib/categories'
 import { authenticateShortcutRequest, FALLBACK_CATEGORY } from '@/lib/shortcutTokens'
 
 export const runtime = 'nodejs'
@@ -17,7 +18,7 @@ export async function GET(request: Request) {
     const categories = await prisma.category.findMany({
         where: { userId: shortcutAuth.userId },
         select: { name: true, icon: true },
-        orderBy: { name: 'asc' },
+        orderBy: CATEGORY_ORDER,
     })
 
     // "Altro" c'è sempre: un utente nuovo senza categorie avrebbe altrimenti un
