@@ -139,6 +139,7 @@ expense  Float
 |-------|---------|
 | `/` | Main dashboard: quick-add form, stats, category breakdown, history chart |
 | `/transactions` | Full paginated table with sort/filter, edit/delete actions |
+| `/shortcut` | Per-user tokens for the iOS Shortcut (generate once, revoke) |
 | `/wizard` | First-login onboarding — currency selection gate |
 | `/sign-in`, `/sign-up` | Clerk auth pages |
 
@@ -155,7 +156,9 @@ expense  Float
 | `/api/transactions-history` | `from`, `to` | Formatted transaction list |
 | `/api/history-data` | `timeframe`, `year`, `month` | Aggregated MonthHistory or YearHistory |
 | `/api/history-periods` | — | Available years (`number[]`) |
-| `/api/shortcut/transactions` | — | POST, Bearer token auth (Apple Shortcuts) |
+| `/api/shortcut-tokens` | — | Current user's Shortcut tokens (never the hash) |
+| `/api/shortcut/transactions` | — | POST, per-user Bearer token (Apple Shortcuts) |
+| `/api/shortcut/categories` | — | GET, per-user Bearer token: category names for the Shortcut menu |
 
 All routes export their return type:
 ```ts
@@ -197,7 +200,10 @@ export async function ActionName(params) {
 3. After first sign-in, user lands on `/wizard` to pick currency
 4. Wizard writes `UserSettings` record; dashboard reads it to format amounts
 5. Client components use Clerk's `<UserButton />` for profile/sign-out
-6. Exception: `/api/shortcut/transactions` uses `Authorization: Bearer <token>` (`SHORTCUT_API_TOKEN` env var)
+6. Exception: `/api/shortcut/*` uses `Authorization: Bearer <token>`. Tokens are per user (`ShortcutToken`,
+   SHA-256 hash only, plaintext shown once on `/shortcut`); the token alone decides which account gets the
+   transaction. Unknown categories fall back to `Altro` (auto-created). The shared `SHORTCUT_API_TOKEN` is a
+   deprecated fallback kept until the existing Shortcut is migrated.
 
 ---
 
@@ -278,8 +284,8 @@ NEXT_PUBLIC_CLERK_SIGN_IN_URL=/sign-in
 NEXT_PUBLIC_CLERK_SIGN_UP_URL=/sign-up
 POSTGRES_PRISMA_URL          # pooled connection
 POSTGRES_URL_NON_POOLING     # direct connection (for migrations)
-SHORTCUT_API_TOKEN           # Bearer token for Apple Shortcuts API
-SHORTCUT_USER_ID             # Clerk userId for the Shortcuts endpoint
+SHORTCUT_API_TOKEN           # DEPRECATED legacy shared token, remove once migrated to per-user tokens
+SHORTCUT_USER_ID             # DEPRECATED, paired with SHORTCUT_API_TOKEN
 CRON_SECRET                  # Vercel cron auth; must be set on Production, no trailing newline
 ```
 
@@ -307,10 +313,10 @@ before the function ran.
 - Fetch data with `useQuery`, mutate with `useMutation`
 - Wrap with `SkeletonWrapper` during loading
 
-**Run migrations:**
-```bash
-npx prisma migrate dev
-```
+**Schema changes:** migration history is out of sync with the DB (`PeriodicTransaction` was added with
+`db push`), so `prisma migrate dev` would detect drift and offer a reset. Preview with
+`prisma migrate diff --from-url "$POSTGRES_URL_NON_POOLING" --to-schema-datamodel prisma/schema.prisma --script`,
+then apply additive changes with `npx prisma db push`.
 
 **Regenerate Prisma client:**
 ```bash

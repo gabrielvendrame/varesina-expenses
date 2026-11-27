@@ -60,7 +60,8 @@ export async function GET(request: Request) {
             hasAuthHeader: Boolean(request.headers.get('authorization')),
             isVercelCron: Boolean(request.headers.get('x-vercel-cron-schedule')),
         })
-        return Response.json({error: 'Unauthorized', reason: auth.reason}, {status: 401})
+        // Il motivo resta nei log: in risposta direbbe a chiunque come è configurato il server.
+        return Response.json({error: 'Unauthorized'}, {status: 401})
     }
 
     const now = new Date()
