@@ -93,7 +93,7 @@ createdAt  DateTime
 name       String
 userId     String
 icon       String   // emoji character
-sortOrder  Int      // user-chosen order (Impostazioni); always read with CATEGORY_ORDER from lib/categories.ts
+sortOrder  Int      // user-chosen order (/categories page); always read with CATEGORY_ORDER from lib/categories.ts
 @@unique([name, userId])
 ```
 
@@ -140,7 +140,7 @@ expense  Float
 |-------|---------|
 | `/` | Main dashboard: quick-add form, stats, category breakdown, history chart |
 | `/transactions` | Full paginated table with sort/filter, edit/delete actions |
-| `/manage` | Impostazioni: create, reorder (sortOrder) and delete categories |
+| `/categories` | Create, reorder (sortOrder) and delete categories |
 | `/shortcut` | Per-user tokens for the iOS Shortcut (generate once, revoke) |
 | `/wizard` | First-login onboarding — currency selection gate |
 | `/sign-in`, `/sign-up` | Clerk auth pages |

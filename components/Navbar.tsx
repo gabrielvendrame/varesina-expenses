@@ -24,7 +24,7 @@ const items = [
     {label: "Transazioni", link: "/transactions"},
     {label: "Periodiche", link: "/periodic-transactions"},
     {label: "Shortcut", link: "/shortcut"},
-    {label: "Impostazioni", link: "/manage"},
+    {label: "Categorie", link: "/categories"},
 ]
 
 function MobileNavbar() {

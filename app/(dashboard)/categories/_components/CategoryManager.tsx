@@ -4,16 +4,15 @@ import React, { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Category } from '@prisma/client'
 import { toast } from 'sonner'
-import { ArrowDown, ArrowUp, PlusSquare, Trash2 } from 'lucide-react'
+import { ArrowDown, ArrowUp, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent } from '@/components/ui/card'
 import {
     AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
     AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle
 } from '@/components/ui/alert-dialog'
 import SkeletonWrapper from '@/components/SkeletonWrapper'
-import CreateCategoryDialog from '@/app/(dashboard)/_components/CreateCategoryDialog'
-import { DeleteCategory, ReorderCategories } from '@/app/(dashboard)/manage/_actions/categories'
+import { DeleteCategory, ReorderCategories } from '@/app/(dashboard)/categories/_actions/categories'
 import { GetCategoryUsageResponseType } from '@/app/api/categories/usage/route'
 
 const CATEGORIES_KEY = ['categories']
@@ -61,21 +60,7 @@ function CategoryManager() {
 
     return (
         <Card>
-            <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-4 space-y-0">
-                <div className="space-y-1.5">
-                    <CardTitle>Categorie</CardTitle>
-                    <CardDescription>
-                        L&apos;ordine scelto qui è quello con cui le vedi quando aggiungi una spesa e nella Shortcut.
-                    </CardDescription>
-                </div>
-                <CreateCategoryDialog trigger={
-                    <Button variant="outline">
-                        <PlusSquare className="mr-2 h-4 w-4"/>
-                        Nuova categoria
-                    </Button>
-                }/>
-            </CardHeader>
-            <CardContent>
+            <CardContent className="pt-6">
                 <SkeletonWrapper isLoading={categoriesQuery.isLoading}>
                     {categories.length === 0 ? (
                         <p className="py-8 text-center text-sm text-muted-foreground">
